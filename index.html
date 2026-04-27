@@ -1,265 +1,561 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Controle de Aniversários</title>
-    
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aniversários — Família Bett</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-    body { font-family: 'Segoe UI', sans-serif; background: #f4f4f9; padding: 15px; }
-    .container { max-width: 1100px; margin: auto; }
-    
-    /* Formulário Compacto */
-    .form-grupo { 
-        background: white; 
-        padding: 15px; 
-        border-radius: 8px; 
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
-        margin-bottom: 20px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F5F2;
+  --surface:#FFFFFF;
+  --border:#E8E4DF;
+  --text:#1A1714;
+  --muted:#9B9188;
+  --accent:#C8622A;
+  --memorial:#6B7B8D;
+}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:48px 20px 80px}
 
-    input[type="text"] { 
-        padding: 8px 12px; 
-        border: 1px solid #ddd; 
-        border-radius: 4px; 
-        font-size: 14px;
-    }
+/* LOADING SCREEN */
+#loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500;gap:16px;transition:opacity .4s}
+#loading-screen.hide{opacity:0;pointer-events:none}
+.loading-icon{font-size:2.4rem;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:0.88rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
 
-    button {
-        padding: 8px 18px; 
-        border-radius: 4px;
-        font-weight: bold;
-        cursor: pointer;
-        transition: 0.2s;
-        border: none;
-    }
+.header{text-align:center;margin-bottom:48px}
+.header h1{font-family:'Lora',serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:700;color:var(--text);letter-spacing:-0.5px}
+.header p{color:var(--muted);font-size:0.9rem;font-weight:400;margin-top:6px;letter-spacing:1px;text-transform:uppercase}
+.header-line{width:40px;height:2px;background:var(--accent);margin:16px auto 0}
 
-    #btnSalvar { background: #3498db; color: white; }
-    #btnSalvar:hover { background: #2980b9; }
-    .btn-limpar { background: #eeeeee; color: #333; border: 1px solid #ccc; }
+/* SYNC INDICATOR */
+.sync-bar{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:28px;font-size:0.78rem;color:var(--muted)}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#ccc;transition:background .4s}
+.sync-dot.online{background:#5BAD72}
+.sync-dot.saving{background:#E0A030;animation:pulse .8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 
-    #areaEdicaoEspecial {
-        display: none;
-        background: #fff3cd;
-        padding: 10px;
-        border-radius: 6px;
-        margin-bottom: 15px;
-        border: 1px solid #ffeeba;
-        align-items: center;
-        gap: 10px;
-        font-size: 14px;
-    }
+.tabs{display:flex;justify-content:center;gap:4px;margin-bottom:40px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;max-width:340px;margin-left:auto;margin-right:auto}
+.tab{flex:1;padding:9px 16px;border:none;background:none;font-family:'Outfit',sans-serif;font-size:0.88rem;font-weight:500;color:var(--muted);cursor:pointer;border-radius:9px;transition:all .2s}
+.tab.active{background:var(--text);color:#fff}
 
-    /* Grid de Meses */
-    .grid-container { 
-        display: grid; 
-        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); 
-        gap: 12px; 
-    }
+.panel{display:none;max-width:1100px;margin:0 auto}
+.panel.active{display:block}
 
-    .card { background: white; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-top: 3px solid; }
-    .card-header { padding: 6px; font-size: 14px; color: white; font-weight: bold; text-align: center; }
-    
-    /* Lista de Itens Reduzida */
-    .lista { list-style: none; padding: 5px 10px; margin: 0; }
-    .item { 
-        display: flex; 
-        justify-content: space-between; 
-        align-items: center; 
-        padding: 3px 0; /* Espaço entre linhas bem pequeno */
-        border-bottom: 1px solid #f9f9f9; 
-    }
-    .item:last-child { border-bottom: none; }
+/* MONTH GRID */
+.month-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.month-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:box-shadow .2s}
+.month-card:hover{box-shadow:0 4px 20px rgba(0,0,0,0.07)}
+.month-head{padding:14px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.month-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.month-label{font-family:'Lora',serif;font-size:1rem;font-weight:600;flex:1}
+.month-badge{font-size:0.72rem;font-weight:600;color:var(--muted);background:var(--bg);padding:2px 8px;border-radius:99px;border:1px solid var(--border)}
+.month-body{padding:8px 0}
 
-    /* ESTILO DE DESTAQUE: Nome em destaque, data discreta */
-    .nome-destaque { 
-        font-weight: bold; 
-        color: #2c3e50; 
-        font-size: 14px; 
-    }
-    .data-discreta { 
-        color: #7f8c8d; 
-        font-weight: normal; 
-        font-size: 12.5px; 
-        margin-left: 4px;
-    }
+.person-row{display:flex;align-items:center;gap:10px;padding:7px 18px;transition:background .15s;cursor:default}
+.person-row:hover{background:var(--bg)}
+.day{font-size:0.78rem;font-weight:600;color:var(--muted);min-width:22px;text-align:right;flex-shrink:0}
+.sep{width:1px;height:16px;background:var(--border);flex-shrink:0}
+.pname{font-size:0.9rem;font-weight:400;flex:1}
+.pyear{font-size:0.72rem;color:var(--muted);flex-shrink:0}
+.row-actions{display:flex;gap:3px;opacity:0;transition:opacity .15s;flex-shrink:0}
+.person-row:hover .row-actions{opacity:1}
+.act-btn{width:22px;height:22px;border:none;background:none;cursor:pointer;font-size:0.8rem;border-radius:6px;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.act-btn.edit{color:#5B9BD5}.act-btn.edit:hover{background:#EFF5FC}
+.act-btn.del{color:#E05252}.act-btn.del:hover{background:#FEE2E2}
+.empty-month{padding:14px 18px;font-size:0.82rem;color:var(--muted)}
 
-    .item button {
-        padding: 2px 5px;
-        font-size: 12px;
-        background: none;
-        color: #bdc3c7;
-        cursor: pointer;
-    }
-    .item button:hover { color: #34495e; }
+.m1 .month-dot{background:#E07B54} .m1 .month-head{background:#FDF4F0}
+.m2 .month-dot{background:#D4699B} .m2 .month-head{background:#FDF0F6}
+.m3 .month-dot{background:#5B9BD5} .m3 .month-head{background:#EFF5FC}
+.m4 .month-dot{background:#5BAD72} .m4 .month-head{background:#EFF8F2}
+.m5 .month-dot{background:#E0A030} .m5 .month-head{background:#FDF6E8}
+.m6 .month-dot{background:#E05252} .m6 .month-head{background:#FEF2F2}
+.m7 .month-dot{background:#7C6EE0} .m7 .month-head{background:#F3F0FD}
+.m8 .month-dot{background:#35AAAA} .m8 .month-head{background:#EEF8F8}
+.m9 .month-dot{background:#D4699B} .m9 .month-head{background:#FDF0F6}
+.m10 .month-dot{background:#E07B54} .m10 .month-head{background:#FDF4F0}
+.m11 .month-dot{background:#5B9BD5} .m11 .month-head{background:#EFF5FC}
+.m12 .month-dot{background:#7C6EE0} .m12 .month-head{background:#F3F0FD}
 
-    h2 { font-size: 18px; margin: 15px 0 10px 0; }
+/* MEMORIAL BELOW */
+.memorial-below{max-width:1100px;margin:48px auto 0}
+.section-divider{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.section-divider h2{font-family:'Lora',serif;font-size:1.3rem;font-weight:600;color:var(--memorial);white-space:nowrap}
+.section-divider-line{flex:1;height:1px;background:var(--border)}
+.memorial-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.memorial-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;position:relative;transition:box-shadow .2s}
+.memorial-card:hover{box-shadow:0 4px 16px rgba(0,0,0,0.06)}
+.memorial-name{font-family:'Lora',serif;font-size:0.97rem;font-weight:600;color:var(--memorial);margin-bottom:10px}
+.memorial-dates{display:flex;flex-direction:column;gap:5px}
+.memorial-date{display:flex;gap:8px;font-size:0.79rem}
+.memorial-date-label{color:var(--muted);font-weight:500;min-width:64px}
+.memorial-date-val{color:var(--text)}
+.memorial-card-actions{position:absolute;top:10px;right:10px;display:flex;gap:3px;opacity:0;transition:opacity .15s}
+.memorial-card:hover .memorial-card-actions{opacity:1}
+.memorial-empty{color:var(--muted);font-size:0.88rem;padding:24px;text-align:center;background:var(--surface);border:1px dashed var(--border);border-radius:12px}
+
+/* MANAGE */
+.form-section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:540px;margin:0 auto}
+.form-section h2{font-family:'Lora',serif;font-size:1.2rem;font-weight:600;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.form-section h2 .dot{width:6px;height:6px;background:var(--accent);border-radius:50%;display:inline-block}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-row.triple{grid-template-columns:1fr 1fr 1fr}
+.form-row.single{grid-template-columns:1fr}
+.field label{display:block;font-size:0.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:5px}
+.field input,.field select{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:9px;font-family:'Outfit',sans-serif;font-size:0.9rem;color:var(--text);background:var(--bg);outline:none;transition:border-color .2s}
+.field input:focus,.field select:focus{border-color:var(--accent);background:#fff}
+.btn-add{width:100%;padding:11px;background:var(--text);color:#fff;border:none;border-radius:9px;font-family:'Outfit',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;margin-top:16px;transition:background .2s}
+.btn-add:hover{background:#2d2926}
+.btn-add.memorial-btn{background:var(--memorial)}
+.btn-add.memorial-btn:hover{background:#5a6a7a}
+.btn-add:disabled{opacity:.5;cursor:not-allowed}
+.manage-section-title{font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin:32px auto 14px;max-width:540px;padding:0 2px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:18px;padding:28px;width:100%;max-width:460px;margin:16px;box-shadow:0 20px 60px rgba(0,0,0,0.15);transform:translateY(12px);transition:transform .2s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal h3{font-family:'Lora',serif;font-size:1.15rem;font-weight:600;margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.btn-cancel{flex:1;padding:10px;background:var(--bg);color:var(--muted);border:1px solid var(--border);border-radius:9px;font-family:'Outfit',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer}
+.btn-cancel:hover{background:var(--border)}
+.btn-save{flex:2;padding:10px;background:var(--text);color:#fff;border:none;border-radius:9px;font-family:'Outfit',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer}
+.btn-save:hover{background:#2d2926}
+.btn-save:disabled{opacity:.5;cursor:not-allowed}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 20px;border-radius:10px;font-size:0.85rem;font-weight:500;opacity:0;pointer-events:none;transition:all .3s;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
 
-<div class="container">
-    <h2>🎂 Cadastro de Família</h2>
-    
-    <div class="form-grupo">
-        <input type="hidden" id="editIndex" value="-1">
-        <input type="text" id="nome" placeholder="Nome Completo" style="flex: 2;">
-        <input type="text" id="data" placeholder="Data Nasc. (DD/MM/AAAA)" style="flex: 1;">
-        
-        <button id="btnSalvar" onclick="salvarOuAdicionar()">SALVAR</button>
-        <button class="btn-limpar" onclick="limpar()">LIMPAR</button>
-    </div>
-
-    <div id="areaEdicaoEspecial">
-        <strong>Modo Edição:</strong>
-        <label><input type="checkbox" id="isFalecido" onchange="toggleDataFalece()"> Falecido?</label>
-        <input type="text" id="dataFalece" placeholder="Data Falecimento" style="display:none; width: 150px;">
-    </div>
-
-    <hr style="border:0; border-top: 1px solid #ddd; margin: 20px 0;">
-
-    <h2>🎉 Aniversariantes do Mês</h2>
-    <div id="gridAniversarios" class="grid-container"></div>
-
-    <h2 style="margin-top:30px;">🕊️ Memorial</h2>
-    <div id="gridMemorial" class="grid-container"></div>
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loading-icon">🎂</div>
+  <div class="loading-text">Carregando dados da família…</div>
 </div>
 
-<script>
-    const URL_BANCO = "https://script.google.com/macros/s/AKfycbwVMdvu0Lrk29wsuTY8lfXbEdRN9c8Rc5ux6lybUeeHLkDu-SAiP_on-zUPH_LDOfE5/exec";
-    const mesesNomes = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-    const coresMeses = ["#3498db","#e67e22","#9b59b6","#1abc9c","#27ae60","#e74c3c","#f1c40f","#34495e","#ff9ff3","#54a0ff","#5f27cd","#ee5253"];
-    
-    let aniversariantes = [];
+<div class="header">
+  <h1>🎂 Família Bett</h1>
+  <p>Calendário de Aniversários</p>
+  <div class="header-line"></div>
+</div>
 
-    // Máscaras de data
-    ['data', 'dataFalece'].forEach(id => {
-        const el = document.getElementById(id);
-        if(el) {
-            el.addEventListener('input', e => {
-                let v = e.target.value.replace(/\D/g, "");
-                if (v.length > 2) v = v.substring(0,2) + "/" + v.substring(2);
-                if (v.length > 5) v = v.substring(0,5) + "/" + v.substring(5,10);
-                e.target.value = v;
-            });
-        }
+<div class="sync-bar">
+  <div class="sync-dot" id="sync-dot"></div>
+  <span id="sync-label">Conectando…</span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('calendar')">Calendário</button>
+  <button class="tab" onclick="showTab('manage')">Gerenciar</button>
+</div>
+
+<!-- CALENDAR PANEL -->
+<div class="panel active" id="tab-calendar">
+  <div class="month-grid" id="month-grid"></div>
+  <div class="memorial-below">
+    <div class="section-divider">
+      <h2>🕊️ In memoriam</h2>
+      <div class="section-divider-line"></div>
+    </div>
+    <div class="memorial-grid" id="memorial-grid"></div>
+  </div>
+</div>
+
+<!-- MANAGE PANEL -->
+<div class="panel" id="tab-manage">
+  <div class="manage-section-title">Adicionar aniversariante</div>
+  <div class="form-section">
+    <h2><span class="dot"></span> Novo membro</h2>
+    <div class="form-row">
+      <div class="field"><label>Nome</label><input type="text" id="add-name" placeholder="Nome completo"></div>
+      <div class="field"><label>Apelido (opcional)</label><input type="text" id="add-nick" placeholder="Como é chamado(a)"></div>
+    </div>
+    <div class="form-row triple">
+      <div class="field"><label>Dia</label><input type="number" id="add-day" placeholder="01–31" min="1" max="31"></div>
+      <div class="field"><label>Mês</label>
+        <select id="add-month">
+          <option value="">—</option>
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+          <option value="3">Março</option><option value="4">Abril</option>
+          <option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option>
+          <option value="9">Setembro</option><option value="10">Outubro</option>
+          <option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+      </div>
+      <div class="field"><label>Ano nasc.</label><input type="number" id="add-year" placeholder="1990" min="1900" max="2030"></div>
+    </div>
+    <button class="btn-add" id="btn-add-member" onclick="addMember()">Adicionar ao calendário</button>
+  </div>
+
+  <div class="manage-section-title">Adicionar homenagem (in memoriam)</div>
+  <div class="form-section">
+    <h2><span class="dot" style="background:var(--memorial)"></span> Nova homenagem</h2>
+    <div class="form-row">
+      <div class="field"><label>Nome</label><input type="text" id="mem-name" placeholder="Nome completo"></div>
+      <div class="field"><label>Apelido (opcional)</label><input type="text" id="mem-nick" placeholder=""></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Data de nascimento</label><input type="text" id="mem-born" placeholder="DD/MM/AAAA"></div>
+      <div class="field"><label>Data de falecimento</label><input type="text" id="mem-died" placeholder="DD/MM/AAAA"></div>
+    </div>
+    <div class="form-row single">
+      <div class="field"><label>Mover de aniversariante? (opcional)</label>
+        <select id="mem-from"><option value="">— Não, adicionar apenas como homenagem —</option></select>
+      </div>
+    </div>
+    <button class="btn-add memorial-btn" id="btn-add-memorial" onclick="addMemorial()">Adicionar homenagem</button>
+  </div>
+</div>
+
+<!-- EDIT MODAL (member) -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h3>✏️ Editar aniversariante</h3>
+    <input type="hidden" id="edit-id">
+    <div class="form-row">
+      <div class="field"><label>Nome</label><input type="text" id="edit-name"></div>
+      <div class="field"><label>Ano nasc.</label><input type="number" id="edit-year" min="1900" max="2030"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Dia</label><input type="number" id="edit-day" min="1" max="31"></div>
+      <div class="field"><label>Mês</label>
+        <select id="edit-month">
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+          <option value="3">Março</option><option value="4">Abril</option>
+          <option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option>
+          <option value="9">Setembro</option><option value="10">Outubro</option>
+          <option value="11">Novembro</option><option value="12">Dezembro</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('edit-modal')">Cancelar</button>
+      <button class="btn-save" id="btn-save-member" onclick="saveMember()">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL (memorial) -->
+<div class="modal-overlay" id="edit-mem-modal">
+  <div class="modal">
+    <h3>✏️ Editar homenagem</h3>
+    <input type="hidden" id="edit-mem-id">
+    <div class="form-row">
+      <div class="field"><label>Nome</label><input type="text" id="edit-mem-name"></div>
+      <div class="field"><label>Apelido</label><input type="text" id="edit-mem-nick"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Data de nascimento</label><input type="text" id="edit-mem-born" placeholder="DD/MM/AAAA"></div>
+      <div class="field"><label>Data de falecimento</label><input type="text" id="edit-mem-died" placeholder="DD/MM/AAAA"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('edit-mem-modal')">Cancelar</button>
+      <button class="btn-save" id="btn-save-memorial" onclick="saveMemorial()">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, push, remove, update, onValue, off }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBXWWIxBsC0WXEoOIgOizfBIkL0Hc2Nuyw",
+  authDomain: "aniversarios-grupo.firebaseapp.com",
+  databaseURL: "https://aniversarios-grupo-default-rtdb.firebaseio.com",
+  projectId: "aniversarios-grupo",
+  storageBucket: "aniversarios-grupo.firebasestorage.app",
+  messagingSenderId: "435043955213",
+  appId: "1:435043955213:web:f6ed80d8f1e21911005b44",
+  measurementId: "G-H0079BWRG0"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const ICONS  = ['🎉','💝','🌸','🌷','🌻','☀️','🏖️','⚡','🍂','🎃','🌴','🎄'];
+
+const DEFAULT_MEMBERS = [
+  {name:'Maria Luiz',day:18,month:1,year:2020},{name:'Maria Luiz',day:19,month:1,year:1962},
+  {name:'Ivan',day:11,month:2,year:1982},{name:'Balena',day:27,month:2,year:1962},
+  {name:'Felipe',day:8,month:3,year:2015},{name:'Cleusa',day:23,month:3,year:1960},
+  {name:'Lays',day:26,month:3,year:1996},{name:'Miguel',day:27,month:3,year:2023},
+  {name:'Beatriz',day:29,month:3,year:2020},{name:'Tauana',day:22,month:4,year:1997},
+  {name:'Nona',day:25,month:4,year:1942},{name:'Assis',day:26,month:4,year:1990},
+  {name:'Nambira',day:29,month:4,year:1988},{name:'Elaine',day:5,month:5,year:1983},
+  {name:'Valéria',day:5,month:5,year:1993},{name:'Fátima',day:10,month:5,year:1968},
+  {name:'Aline',day:21,month:5,year:1991},{name:'Cauê',day:29,month:5,year:2015},
+  {name:'Bruna',day:3,month:6,year:1999},{name:'Amanda',day:6,month:6,year:1997},
+  {name:'Graciela',day:7,month:6,year:1989},{name:'Diana',day:12,month:6,year:1985},
+  {name:'Nono',day:14,month:6,year:2021},{name:'Rosana',day:8,month:7,year:1987},
+  {name:'Gustavo',day:9,month:7,year:1992},{name:'Luiz',day:13,month:7,year:1959},
+  {name:'Rech',day:14,month:7,year:1957},{name:'Elenita',day:15,month:7,year:1963},
+  {name:'Theo',day:15,month:7,year:2025},{name:'Adriana',day:17,month:7,year:1968},
+  {name:'Kaline',day:17,month:7,year:2008},{name:'Marcos',day:19,month:7,year:1968},
+  {name:'Serafim',day:23,month:7,year:2024},{name:'Lucas',day:29,month:7,year:1995},
+  {name:'Julia',day:29,month:7,year:2015},{name:'Cecília',day:31,month:7,year:2015},
+  {name:'Evandro',day:9,month:8,year:1986},{name:'Victor',day:14,month:8,year:2009},
+  {name:'Elain',day:1,month:9,year:1998},{name:'Iza',day:3,month:9,year:2022},
+  {name:'Caio',day:6,month:9,year:2023},{name:'Ramon',day:7,month:9,year:2020},
+  {name:'Patrícia',day:9,month:9,year:1985},{name:'Duda',day:12,month:9,year:2004},
+  {name:'Nona',day:13,month:9,year:2020},{name:'Nono',day:14,month:9,year:1936},
+  {name:'Gi',day:21,month:9,year:1988},{name:'Alexandre',day:25,month:9,year:1994},
+  {name:'Wesley',day:26,month:9,year:null},{name:'Enzo',day:4,month:10,year:2018},
+  {name:'Cassildo',day:10,month:10,year:1970},{name:'João Lucas',day:16,month:10,year:2025},
+  {name:'Dadi',day:17,month:10,year:1986},{name:'Gabi',day:10,month:11,year:2008},
+  {name:'Osmar',day:16,month:11,year:1965},{name:'Evandro',day:29,month:11,year:1981},
+  {name:'Jurema',day:5,month:12,year:1969},{name:'Mateus',day:17,month:12,year:1994},
+  {name:'Davi',day:24,month:12,year:2014},{name:'De',day:31,month:12,year:1981},
+  {name:'Di',day:31,month:12,year:1981}
+];
+
+let members  = {};
+let memorial = {};
+let loaded   = false;
+
+function pad(n){return String(n).padStart(2,'0')}
+function setSyncing(state){
+  const dot=document.getElementById('sync-dot');
+  const lbl=document.getElementById('sync-label');
+  if(state==='online'){dot.className='sync-dot online';lbl.textContent='Sincronizado'}
+  else if(state==='saving'){dot.className='sync-dot saving';lbl.textContent='Salvando…'}
+  else{dot.className='sync-dot';lbl.textContent='Conectando…'}
+}
+function setLoading(show){
+  const el=document.getElementById('loading-screen');
+  if(show){el.classList.remove('hide')}else{el.classList.add('hide')}
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+/* ── RENDER CALENDAR ── */
+function renderCalendar(){
+  const grid=document.getElementById('month-grid');
+  grid.innerHTML='';
+  const arr=Object.entries(members).map(([id,v])=>({id,...v}));
+  for(let m=1;m<=12;m++){
+    const people=arr.filter(p=>p.month===m).sort((a,b)=>a.day-b.day);
+    const card=document.createElement('div');
+    card.className=`month-card m${m}`;
+    card.innerHTML=`<div class="month-head">
+      <div class="month-dot"></div>
+      <span class="month-label">${ICONS[m-1]} ${MONTHS[m-1]}</span>
+      <span class="month-badge">${people.length}</span>
+    </div>
+    <div class="month-body">
+      ${people.length===0
+        ?'<div class="empty-month">Nenhum aniversariante</div>'
+        :people.map(p=>`
+        <div class="person-row">
+          <span class="day">${pad(p.day)}</span>
+          <div class="sep"></div>
+          <span class="pname">${p.name}</span>
+          <span class="pyear">${p.year||'—'}</span>
+          <div class="row-actions">
+            <button class="act-btn edit" title="Editar" onclick="window.openEdit('${p.id}')">✏️</button>
+            <button class="act-btn del"  title="Remover" onclick="window.removeMember('${p.id}')">×</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+    grid.appendChild(card);
+  }
+}
+
+/* ── RENDER MEMORIAL ── */
+function renderMemorial(){
+  const grid=document.getElementById('memorial-grid');
+  const arr=Object.entries(memorial).map(([id,v])=>({id,...v}));
+  if(!arr.length){
+    grid.innerHTML='<div class="memorial-empty">Nenhuma homenagem adicionada ainda. Use a aba Gerenciar para adicionar.</div>';
+  } else {
+    grid.innerHTML=arr.map(m=>`
+      <div class="memorial-card">
+        <div class="memorial-card-actions">
+          <button class="act-btn edit" title="Editar" onclick="window.openEditMem('${m.id}')">✏️</button>
+          <button class="act-btn del"  title="Remover" onclick="window.removeMemorial('${m.id}')">×</button>
+        </div>
+        <div class="memorial-name">🕊️ ${m.name}</div>
+        <div class="memorial-dates">
+          <div class="memorial-date"><span class="memorial-date-label">Nascimento</span><span class="memorial-date-val">${m.born||'—'}</span></div>
+          <div class="memorial-date"><span class="memorial-date-label">Falecimento</span><span class="memorial-date-val">${m.died||'—'}</span></div>
+        </div>
+      </div>`).join('');
+  }
+  // populate select
+  const sel=document.getElementById('mem-from');
+  if(sel){
+    sel.innerHTML='<option value="">— Não, adicionar apenas como homenagem —</option>';
+    Object.entries(members).sort((a,b)=>a[1].name.localeCompare(b[1].name)).forEach(([id,p])=>{
+      const o=document.createElement('option');
+      o.value=id;
+      o.textContent=`${p.name} (${pad(p.day)}/${pad(p.month)}${p.year?' · '+p.year:''})`;
+      sel.appendChild(o);
     });
+  }
+}
 
-    function toggleDataFalece() {
-        const check = document.getElementById('isFalecido').checked;
-        document.getElementById('dataFalece').style.display = check ? 'block' : 'none';
+/* ── FIREBASE LISTENERS ── */
+function startListeners(){
+  onValue(ref(db,'members'), snap=>{
+    members = snap.val() || {};
+    if(!loaded){
+      // seed if empty
+      if(!Object.keys(members).length){
+        DEFAULT_MEMBERS.forEach(m=>push(ref(db,'members'),m));
+      }
+      loaded=true;
+      setLoading(false);
+      setSyncing('online');
     }
+    renderCalendar();
+    renderMemorial();
+    setSyncing('online');
+  });
+  onValue(ref(db,'memorial'), snap=>{
+    memorial = snap.val() || {};
+    renderMemorial();
+  });
+}
 
-    async function carregarDados() {
-        try {
-            const res = await fetch(URL_BANCO);
-            const dados = await res.json();
-            aniversariantes = Array.isArray(dados) ? dados : [];
-            renderizar(false);
-        } catch (e) {
-            aniversariantes = JSON.parse(localStorage.getItem('familiaBett')) || [];
-            renderizar(false);
-        }
-    }
+/* ── ADD MEMBER ── */
+window.addMember=async function(){
+  const name=document.getElementById('add-name').value.trim();
+  const nick=document.getElementById('add-nick').value.trim();
+  const day=parseInt(document.getElementById('add-day').value);
+  const month=parseInt(document.getElementById('add-month').value);
+  const year=parseInt(document.getElementById('add-year').value)||null;
+  if(!name||!day||!month){toast('Preencha nome, dia e mês.');return;}
+  if(day<1||day>31){toast('Dia inválido.');return;}
+  const btn=document.getElementById('btn-add-member');
+  btn.disabled=true; setSyncing('saving');
+  await push(ref(db,'members'),{name:nick||name,day,month,year:year||null});
+  ['add-name','add-nick','add-day','add-year'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('add-month').value='';
+  btn.disabled=false; setSyncing('online');
+  toast(`${nick||name} adicionado(a)! 🎂`);
+}
 
-    async function salvarNaNuvem() {
-        try {
-            await fetch(URL_BANCO, {
-                method: 'POST',
-                body: JSON.stringify({ action: "save", aniversariantes: aniversariantes })
-            });
-        } catch (e) { console.error("Erro nuvem:", e); }
-    }
+/* ── REMOVE MEMBER ── */
+window.removeMember=async function(id){
+  const m=members[id];
+  if(!m)return;
+  setSyncing('saving');
+  await remove(ref(db,`members/${id}`));
+  setSyncing('online');
+  toast(`${m.name} removido(a).`);
+}
 
-    function renderizar(deveSalvar = true) {
-        const gridA = document.getElementById('gridAniversarios');
-        const gridM = document.getElementById('gridMemorial');
-        gridA.innerHTML = ''; gridM.innerHTML = '';
+/* ── OPEN EDIT MEMBER ── */
+window.openEdit=function(id){
+  const m=members[id];
+  if(!m)return;
+  document.getElementById('edit-id').value=id;
+  document.getElementById('edit-name').value=m.name;
+  document.getElementById('edit-day').value=m.day;
+  document.getElementById('edit-month').value=m.month;
+  document.getElementById('edit-year').value=m.year||'';
+  document.getElementById('edit-modal').classList.add('open');
+}
+window.saveMember=async function(){
+  const id=document.getElementById('edit-id').value;
+  const name=document.getElementById('edit-name').value.trim();
+  const day=parseInt(document.getElementById('edit-day').value);
+  const month=parseInt(document.getElementById('edit-month').value);
+  const year=parseInt(document.getElementById('edit-year').value)||null;
+  if(!name||!day||!month){toast('Preencha nome, dia e mês.');return;}
+  const btn=document.getElementById('btn-save-member');
+  btn.disabled=true; setSyncing('saving');
+  await update(ref(db,`members/${id}`),{name,day,month,year:year||null});
+  btn.disabled=false; closeModal('edit-modal'); setSyncing('online');
+  toast(`${name} atualizado(a). ✓`);
+}
 
-        mesesNomes.forEach((nomeMes, idx) => {
-            const numMes = idx + 1;
-            const listaGeral = aniversariantes.map((p, i) => ({...p, i}));
+/* ── ADD MEMORIAL ── */
+window.addMemorial=async function(){
+  const name=document.getElementById('mem-name').value.trim();
+  const nick=document.getElementById('mem-nick').value.trim();
+  const born=document.getElementById('mem-born').value.trim();
+  const died=document.getElementById('mem-died').value.trim();
+  const fromId=document.getElementById('mem-from').value||null;
+  if(!name){toast('Informe o nome.');return;}
+  const btn=document.getElementById('btn-add-memorial');
+  btn.disabled=true; setSyncing('saving');
+  await push(ref(db,'memorial'),{name:nick||name,born:born||null,died:died||null});
+  if(fromId) await remove(ref(db,`members/${fromId}`));
+  ['mem-name','mem-nick','mem-born','mem-died'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mem-from').value='';
+  btn.disabled=false; setSyncing('online');
+  toast(`${nick||name} adicionado(a) às homenagens. 🕊️`);
+}
 
-            // --- ANIVERSARIANTES VIVOS ---
-            const vivos = listaGeral.filter(p => !p.falecido && p.data && parseInt(p.data.split('/')[1]) === numMes);
-            if(vivos.length > 0) {
-                let html = `<div class="card" style="border-color:${coresMeses[idx]}"><div class="card-header" style="background:${coresMeses[idx]}">${nomeMes}</div><ul class="lista">`;
-                vivos.forEach(p => {
-                    html += `<li class="item">
-                        <span><span class="nome-destaque">${p.nome}</span> <span class="data-discreta">(${p.data})</span></span> 
-                        <div><button onclick="prepararEdicao(${p.i})">✎</button> <button onclick="remover(${p.i})">✕</button></div></li>`;
-                });
-                gridA.innerHTML += html + "</ul></div>";
-            }
+/* ── REMOVE MEMORIAL ── */
+window.removeMemorial=async function(id){
+  const m=memorial[id];
+  if(!m)return;
+  setSyncing('saving');
+  await remove(ref(db,`memorial/${id}`));
+  setSyncing('online');
+  toast(`${m.name} removido(a) das homenagens.`);
+}
 
-            // --- MEMORIAL ---
-            const mortos = listaGeral.filter(p => p.falecido && p.data && parseInt(p.data.split('/')[1]) === numMes);
-            if(mortos.length > 0) {
-                let html = `<div class="card" style="border-color:#7f8c8d"><div class="card-header" style="background:#7f8c8d">${nomeMes}</div><ul class="lista">`;
-                mortos.forEach(p => {
-                    html += `<li class="item">
-                        <span>🕊️ <span class="nome-destaque">${p.nome}</span> <br><small class="data-discreta">${p.data} - ${p.falece || '??'}</small></span>
-                        <div><button onclick="prepararEdicao(${p.i})">✎</button> <button onclick="remover(${p.i})">✕</button></div></li>`;
-                });
-                gridM.innerHTML += html + "</ul></div>";
-            }
-        });
+/* ── OPEN EDIT MEMORIAL ── */
+window.openEditMem=function(id){
+  const m=memorial[id];
+  if(!m)return;
+  document.getElementById('edit-mem-id').value=id;
+  document.getElementById('edit-mem-name').value=m.name;
+  document.getElementById('edit-mem-nick').value='';
+  document.getElementById('edit-mem-born').value=m.born||'';
+  document.getElementById('edit-mem-died').value=m.died||'';
+  document.getElementById('edit-mem-modal').classList.add('open');
+}
+window.saveMemorial=async function(){
+  const id=document.getElementById('edit-mem-id').value;
+  const name=document.getElementById('edit-mem-name').value.trim();
+  if(!name){toast('Informe o nome.');return;}
+  const born=document.getElementById('edit-mem-born').value.trim();
+  const died=document.getElementById('edit-mem-died').value.trim();
+  const btn=document.getElementById('btn-save-memorial');
+  btn.disabled=true; setSyncing('saving');
+  await update(ref(db,`memorial/${id}`),{name,born:born||null,died:died||null});
+  btn.disabled=false; closeModal('edit-mem-modal'); setSyncing('online');
+  toast(`${name} atualizado(a). ✓`);
+}
 
-        localStorage.setItem('familiaBett', JSON.stringify(aniversariantes));
-        if(deveSalvar) salvarNaNuvem();
-    }
+/* ── TABS ── */
+window.showTab=function(t){
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',['calendar','manage'][i]===t));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',['tab-calendar','tab-manage'][i]==='tab-'+t));
+  if(t==='manage') renderMemorial();
+}
 
-    function salvarOuAdicionar() {
-        const nome = document.getElementById('nome').value.trim();
-        const data = document.getElementById('data').value.trim();
-        const falece = document.getElementById('dataFalece').value.trim();
-        const falecido = document.getElementById('isFalecido').checked;
-        const idx = parseInt(document.getElementById('editIndex').value);
+/* ── MODAL CLOSE ON BACKDROP ── */
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')});
+});
 
-        if(!nome || data.length < 10) return alert("Preencha Nome e Data Completa!");
+window.closeModal=closeModal;
 
-        const registro = { nome, data, falece, falecido };
-        if(idx === -1) aniversariantes.push(registro);
-        else aniversariantes[idx] = registro;
-
-        limpar();
-        renderizar();
-    }
-
-    function prepararEdicao(i) {
-        const p = aniversariantes[i];
-        document.getElementById('nome').value = p.nome;
-        document.getElementById('data').value = p.data;
-        document.getElementById('isFalecido').checked = p.falecido || false;
-        document.getElementById('dataFalece').value = p.falece || "";
-        document.getElementById('editIndex').value = i;
-        document.getElementById('areaEdicaoEspecial').style.display = 'flex';
-        document.getElementById('btnSalvar').innerText = "ATUALIZAR";
-        toggleDataFalece();
-        window.scrollTo({top: 0, behavior: 'smooth'});
-    }
-
-    function remover(i) {
-        if(confirm("Deseja excluir este registro?")) { 
-            aniversariantes.splice(i, 1); 
-            renderizar(); 
-        }
-    }
-
-    function limpar() {
-        document.getElementById('editIndex').value = "-1";
-        document.getElementById('nome').value = "";
-        document.getElementById('data').value = "";
-        document.getElementById('dataFalece').value = "";
-        document.getElementById('isFalecido').checked = false;
-        document.getElementById('areaEdicaoEspecial').style.display = 'none';
-        document.getElementById('btnSalvar').innerText = "SALVAR";
-    }
-
-    carregarDados();
+// START
+startListeners();
 </script>
 </body>
 </html>
